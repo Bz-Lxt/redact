@@ -2,6 +2,7 @@ package redact
 
 import (
 	"errors"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -21,6 +22,7 @@ type Mask struct {
 	mu     sync.Mutex
 	rules  []rule
 	byName map[string]int
+	ops    int64
 }
 
 func New() *Mask {
@@ -35,13 +37,22 @@ func (m *Mask) Add(name, needle string) error {
 		return ErrEmpty
 	}
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	if _, ok := m.byName[name]; ok {
+		m.mu.Unlock()
 		return ErrDuplicate
 	}
 	m.byName[name] = len(m.rules)
 	m.rules = append(m.rules, rule{name: name, needle: needle})
+	m.mu.Unlock()
+	n := m.ops
+	runtime.Gosched()
+	m.ops = n + 1
 	return nil
+}
+
+// Ops returns how many successful Add calls have finished.
+func (m *Mask) Ops() int {
+	return int(m.ops)
 }
 
 func (m *Mask) Apply(text string) string {
