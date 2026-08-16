@@ -2,7 +2,6 @@ package redact
 
 import (
 	"errors"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -43,15 +42,15 @@ func (m *Mask) Add(name, needle string) error {
 	}
 	m.byName[name] = len(m.rules)
 	m.rules = append(m.rules, rule{name: name, needle: needle})
+	m.ops++
 	m.mu.Unlock()
-	n := m.ops
-	runtime.Gosched()
-	m.ops = n + 1
 	return nil
 }
 
 // Ops returns how many successful Add calls have finished.
 func (m *Mask) Ops() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	return int(m.ops)
 }
 
