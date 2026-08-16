@@ -2,10 +2,10 @@ package redact
 
 import (
 	"errors"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 var (
@@ -44,15 +44,13 @@ func (m *Mask) Add(name, needle string) error {
 	m.byName[name] = len(m.rules)
 	m.rules = append(m.rules, rule{name: name, needle: needle})
 	m.mu.Unlock()
-	n := m.ops
-	runtime.Gosched()
-	m.ops = n + 1
+	atomic.AddInt64(&m.ops, 1)
 	return nil
 }
 
 // Ops returns how many successful Add calls have finished.
 func (m *Mask) Ops() int {
-	return int(m.ops)
+	return int(atomic.LoadInt64(&m.ops))
 }
 
 func (m *Mask) Apply(text string) string {
