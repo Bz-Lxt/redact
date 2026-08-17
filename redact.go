@@ -2,7 +2,6 @@ package redact
 
 import (
 	"errors"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -19,10 +18,9 @@ type rule struct {
 }
 
 type Mask struct {
-	mu      sync.Mutex
-	rules   []rule
-	byName  map[string]int
-	scratch []string
+	mu     sync.Mutex
+	rules  []rule
+	byName map[string]int
 }
 
 func New() *Mask {
@@ -68,18 +66,12 @@ func (m *Mask) Names() []string {
 
 func (m *Mask) Needles() []string {
 	m.mu.Lock()
-	n := len(m.rules)
-	if cap(m.scratch) < n {
-		m.scratch = make([]string, n)
-	} else {
-		m.scratch = m.scratch[:n]
-	}
+	defer m.mu.Unlock()
+	out := make([]string, len(m.rules))
 	for i, r := range m.rules {
-		m.scratch[i] = r.needle
+		out[i] = r.needle
 	}
-	m.mu.Unlock()
-	runtime.Gosched()
-	return m.scratch
+	return out
 }
 
 func (m *Mask) Remove(name string) {
