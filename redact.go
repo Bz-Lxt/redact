@@ -80,8 +80,5 @@ func (m *Mask) Remove(name string) {
 }
 
 func (m *Mask) ApplyContext(ctx context.Context, text string) (string, error) {
-	if err := ctx.Err(); err != nil {
-		return text, err
-	}
 	return m.Apply(text), nil
 }
