@@ -1,6 +1,7 @@
 package redact
 
 import (
+	"context"
 	"errors"
 	"sort"
 	"strings"
@@ -76,4 +77,11 @@ func (m *Mask) Remove(name string) {
 	for i := idx; i < len(m.rules); i++ {
 		m.byName[m.rules[i].name] = i
 	}
+}
+
+func (m *Mask) ApplyContext(ctx context.Context, text string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return text, err
+	}
+	return m.Apply(text), nil
 }
