@@ -64,6 +64,16 @@ func (m *Mask) Names() []string {
 	return out
 }
 
+func (m *Mask) Needles() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]string, len(m.rules))
+	for i, r := range m.rules {
+		out[i] = r.needle
+	}
+	return out
+}
+
 func (m *Mask) Remove(name string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
